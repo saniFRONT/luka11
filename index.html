@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>დამაჭირე</title>
+<style>
+  :root{
+    --bg:#000;
+    --neon1: #00f6ff;
+    --neon2: #ff00d9;
+    --glow1: 0 0 8px rgba(0,246,255,0.6), 0 0 20px rgba(0,246,255,0.25);
+    --glow2: 0 0 8px rgba(255,0,217,0.6), 0 0 30px rgba(255,0,217,0.18);
+  }
+  html,body{
+    height:100%;
+    margin:0;
+    background:var(--bg);
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .wrapper{
+    text-align:center;
+    padding:24px;
+    width:100%;
+    max-width:920px;
+    box-sizing:border-box;
+  }
+
+  .lead{
+    font-size:clamp(16px, 3vw, 22px);
+    margin-bottom:18px;
+    line-height:1.2;
+    color:rgba(255,255,255,0.9);
+    text-shadow: 0 1px 0 rgba(0,0,0,0.4);
+  }
+
+  .lead .emoji { display:inline-block; margin-left:8px; transform:translateY(2px); }
+
+  /* Neon button */
+  .neon-btn{
+    --padx: clamp(22px, 5vw, 36px);
+    --pady: clamp(12px, 2.2vw, 16px);
+    display:inline-block;
+    padding: var(--pady) var(--padx);
+    font-size:clamp(18px, 3.2vw, 26px);
+    letter-spacing:1px;
+    border-radius:12px;
+    border:2px solid rgba(255,255,255,0.06);
+    background:linear-gradient(135deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    color: #fff;
+    cursor:pointer;
+    position:relative;
+    z-index:1;
+    transition: transform 160ms ease, box-shadow 160ms ease;
+    user-select:none;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow: var(--glow1);
+    text-shadow: 0 0 8px rgba(255,255,255,0.06);
+  }
+
+  /* neon stripes */
+  .neon-btn::before,
+  .neon-btn::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:12px;
+    pointer-events:none;
+    mix-blend-mode:screen;
+    transition: opacity 220ms ease;
+  }
+  .neon-btn::before{
+    background: radial-gradient(closest-side, rgba(0,246,255,0.12), transparent 60%),
+                linear-gradient(90deg, rgba(0,246,255,0.08), rgba(255,0,217,0.06));
+    filter:blur(6px);
+    opacity:1;
+  }
+  .neon-btn::after{
+    background: linear-gradient(45deg, var(--neon1), var(--neon2));
+    mix-blend-mode:overlay;
+    opacity:0.65;
+    filter:blur(14px);
+  }
+
+  /* animated glow */
+  @keyframes neonPulse {
+    0%{ box-shadow: 0 0 6px rgba(0,246,255,0.25), 0 0 18px rgba(0,246,255,0.08); transform:translateY(0); }
+    50%{ box-shadow: 0 0 16px rgba(255,0,217,0.4), 0 0 36px rgba(255,0,217,0.12); transform:translateY(-3px); }
+    100%{ box-shadow: 0 0 6px rgba(0,246,255,0.25), 0 0 18px rgba(0,246,255,0.08); transform:translateY(0); }
+  }
+  .neon-btn.pulse{
+    animation: neonPulse 2.4s ease-in-out infinite;
+  }
+
+  /* small ripple on active */
+  .neon-btn:active{
+    transform:scale(0.98);
+  }
+
+  /* modal overlay */
+  .overlay{
+    position:fixed;
+    inset:0;
+    background: rgba(0,0,0,0.65);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:1000;
+    opacity:0;
+    pointer-events:none;
+    transition: opacity 360ms ease;
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+  .overlay.open{
+    opacity:1;
+    pointer-events:auto;
+  }
+
+  .card{
+    max-width:95%;
+    max-height:92%;
+    box-sizing:border-box;
+    border-radius:14px;
+    overflow:hidden;
+    background:linear-gradient(180deg, rgba(0,0,0,0.3), rgba(0,0,0,0.5));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:12px;
+    transform: translateY(12px) scale(0.96);
+    opacity:0;
+    transition: transform 520ms cubic-bezier(.22,.9,.17,1), opacity 520ms ease;
+  }
+  .overlay.open .card{
+    transform: translateY(0) scale(1);
+    opacity:1;
+  }
+
+  .photo{
+    width:100%;
+    height:100%;
+    max-height:calc(90vh - 40px);
+    object-fit:contain;
+    display:block;
+    border-radius:8px;
+    filter: blur(6px) saturate(0.9) brightness(0.9);
+    transform: scale(0.98);
+    transition: transform 720ms ease, filter 720ms ease, opacity 720ms ease;
+    opacity:0.0;
+  }
+  .overlay.open .photo{
+    filter: blur(0px) saturate(1) brightness(1);
+    transform: scale(1);
+    opacity:1;
+  }
+
+  /* close button */
+  .close-btn{
+    position:absolute;
+    top:18px;
+    right:18px;
+    background:transparent;
+    border:0;
+    color:#fff;
+    font-size:22px;
+    cursor:pointer;
+    z-index:1100;
+    padding:8px;
+    border-radius:8px;
+    transition: background 160ms ease;
+  }
+  .close-btn:focus{ outline:2px solid rgba(255,255,255,0.1); }
+
+  /* caption small on mobile */
+  .caption{
+    margin-top:10px;
+    font-size:clamp(12px, 2.5vw, 14px);
+    color:rgba(255,255,255,0.85);
+    opacity:0.95;
+  }
+
+  /* small screens - make button full width visual */
+  @media (max-width:520px){
+    .neon-btn{
+      width:85%;
+      padding-left:0;
+      padding-right:0;
+      border-radius:10px;
+      font-size:20px;
+    }
+    .lead{ font-size:16px; padding:0 8px; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrapper" role="main">
+    <div class="lead" aria-hidden="false">
+      დააჭირე ღილაკს და გაიგებ ყველაზე ყლე არსებას <span class="emoji">👇</span>
+    </div>
+
+    <button id="btn" class="neon-btn pulse" aria-haspopup="dialog" aria-controls="photoModal">
+      დამაჭირე
+    </button>
+
+    <!-- overlay/modal -->
+    <div id="photoModal" class="overlay" role="dialog" aria-modal="true" aria-hidden="true">
+      <button class="close-btn" id="closeBtn" aria-label="დახურვა">✕</button>
+      <div class="card" role="document">
+        <!-- CHANGE src TO your file name if needed (e.g., "photo.jpg" or "/mnt/data/52B53....jpeg") -->
+        <img src="saba.jpg" alt="ფოტო" class="photo" id="photoEl">
+      </div>
+      <!-- optional caption -->
+      <div class="caption" style="position:fixed; bottom:18px; text-align:center; width:100%;">მოჩვენება ნელა და ეფექტით — შეეხე საყურადღებოდ და დახურე ეკრანსზე დაჭერით ან ღილაკით</div>
+    </div>
+  </div>
+
+<script>
+  // Elements
+  const btn = document.getElementById('btn');
+  const overlay = document.getElementById('photoModal');
+  const closeBtn = document.getElementById('closeBtn');
+  const photo = document.getElementById('photoEl');
+
+  // If you want to use the image path embedded by the environment, uncomment and change path:
+  // photo.src = "/mnt/data/52B5305B-E62C-46E8-9226-8FC677BDAF6E.jpeg";
+
+  // gently disable double clicks while animating
+  let animating = false;
+
+  function openModal(){
+    if(animating) return;
+    animating = true;
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden','false');
+
+    // small delay so image transitions feel layered
+    photo.style.transitionDelay = "160ms";
+    // ensure focus for accessibility
+    closeBtn.focus();
+    // unlock after animation
+    setTimeout(()=>{ animating = false; }, 800);
+  }
+
+  function closeModal(){
+    if(animating) return;
+    animating = true;
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden','true');
+    // reset transition delay
+    photo.style.transitionDelay = "0ms";
+    // return focus to trigger
+    btn.focus();
+    setTimeout(()=>{ animating = false; }, 520);
+  }
+
+  btn.addEventListener('click', openModal);
+  closeBtn.addEventListener('click', closeModal);
+
+  // clicking outside the card closes modal
+  overlay.addEventListener('pointerdown', (e) => {
+    if(e.target === overlay) closeModal();
+  });
+
+  // keyboard accessibility
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape' && overlay.classList.contains('open')) closeModal();
+  });
+
+  // Prevent scrolling page when modal open on mobile
+  const observer = new MutationObserver(() => {
+    if(overlay.classList.contains('open')){
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+    }
+  });
+  observer.observe(overlay, { attributes: true, attributeFilter: ['class'] });
+
+  // small visual tweak: remove pulse after first click to make the effect feel intentional
+  btn.addEventListener('click', () => {
+    btn.classList.remove('pulse');
+  }, { once: true });
+</script>
+</body>
+</html>
